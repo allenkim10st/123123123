@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>배달앱 정렬 시뮬레이터 - 안정 vs 불안정 정렬</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #1a1a1a;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 42px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    header p {
+      font-size: 18px;
+      opacity: 0.95;
+    }
+
+    .info-link {
+      display: inline-block;
+      margin-top: 16px;
+      padding: 10px 20px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s;
+      backdrop-filter: blur(10px);
+    }
+
+    .info-link:hover {
+      background: rgba(255,255,255,0.3);
+      transform: translateY(-2px);
+    }
+
+    .controls {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .controls h2 {
+      font-size: 24px;
+      margin-bottom: 20px;
+      color: #2d3748;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      padding: 14px 28px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .btn:active {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+    }
+
+    .sort-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 2px solid #e5e7eb;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .result-box {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .result-box h3 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stable-header {
+      color: #10b981;
+    }
+
+    .unstable-header {
+      color: #ef4444;
+    }
+
+    .restaurant-card {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 12px;
+      border: 2px solid #e5e7eb;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .restaurant-card:hover {
+      transform: translateX(5px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .restaurant-card.highlight {
+      animation: pulse 1s ease-in-out;
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .restaurant-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .restaurant-id {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .restaurant-stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: #4a5568;
+    }
+
+    .stat-icon {
+      font-size: 16px;
+    }
+
+    .warning-box {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-left: 4px solid #f59e0b;
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 20px;
+      font-size: 14px;
+      color: #92400e;
+    }
+
+    .warning-box strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .comparison-hint {
+      background: #e0e7ff;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #3730a3;
+      font-weight: 500;
+    }
+
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: #4a5568;
+    }
+
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1024px) {
+      .results {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      header h1 {
+        font-size: 32px;
+      }
+      
+      .btn {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🍕 배달앱 정렬 시뮬레이터</h1>
+      <p>안정 정렬과 불안정 정렬의 차이를 직접 체험해보세요!</p>
+      <a href="html.html" class="info-link">📚 자세한 설명 보기</a>
+    </header>
+
+    <div class="controls">
+      <h2>🎮 컨트롤</h2>
+      
+      <div class="button-group">
+        <button class="btn btn-primary" onclick="resetData()">🔄 데이터 초기화</button>
+        <button class="btn btn-primary" onclick="shuffleData()">🎲 랜덤 섞기</button>
+      </div>
+
+      <div class="sort-section">
+        <h2>📊 1단계: 첫 번째 정렬 기준 선택</h2>
+        <div class="button-group">
+          <button class="btn btn-success" onclick="sortByDistance()">📍 거리순 정렬</button>
+          <button class="btn btn-success" onclick="sortByRating()">⭐ 평점순 정렬</button>
+          <button class="btn btn-success" onclick="sortByPrice()">💰 가격순 정렬</button>
+        </div>
+      </div>
+
+      <div class="sort-section">
+        <h2>📊 2단계: 두 번째 정렬 기준 선택 (다중 정렬 테스트)</h2>
+        <div class="button-group">
+          <button class="btn btn-warning" onclick="secondSortByDistance()">📍 거리순 재정렬</button>
+          <button class="btn btn-warning" onclick="secondSortByRating()">⭐ 평점순 재정렬</button>
+          <button class="btn btn-warning" onclick="secondSortByPrice()">💰 가격순 재정렬</button>
+        </div>
+        <div class="comparison-hint">
+          💡 팁: 같은 값을 가진 가게들의 순서가 어떻게 변하는지 주목하세요!
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background: #fbbf24;"></div>
+          <span>노란색 = 같은 값을 가진 항목</span>
+        </div>
+        <div class="legend-item">
+          <span>📌 ID 번호 = 원래 순서</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result-box">
+        <h3 class="stable-header">✅ 안정 정렬 (Stable Sort)</h3>
+        <p style="color: #059669; font-size: 14px; margin-bottom: 16px;">
+          같은 값끼리는 원래 순서가 유지됩니다
+        </p>
+        <div id="stable-result"></div>
+      </div>
+
+      <div class="result-box">
+        <h3 class="unstable-header">❌ 불안정 정렬 (Unstable Sort)</h3>
+        <p style="color: #dc2626; font-size: 14px; margin-bottom: 16px;">
+          같은 값끼리 순서가 무작위로 섞입니다
+        </p>
+        <div id="unstable-result"></div>
+        <div class="warning-box">
+          <strong>⚠️ 주의!</strong>
+          불안정 정렬은 같은 값을 가진 항목의 순서를 보장하지 않습니다. 
+          실제로는 이보다 덜 극단적이지만, 차이를 명확히 보여주기 위해 의도적으로 과장되었습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const initialRestaurants = [
+      { id: 1, name: "맛있는 치킨", distance: 1.2, rating: 4.5, price: 18000 },
+      { id: 2, name: "피자나라", distance: 0.8, rating: 4.5, price: 22000 },
+      { id: 3, name: "중화요리", distance: 1.5, rating: 4.2, price: 15000 },
+      { id: 4, name: "한솥도시락", distance: 0.8, rating: 4.0, price: 7000 },
+      { id: 5, name: "버거킹", distance: 1.2, rating: 4.2, price: 12000 },
+      { id: 6, name: "김밥천국", distance: 0.5, rating: 4.0, price: 5000 },
+      { id: 7, name: "족발보쌈", distance: 2.0, rating: 4.8, price: 35000 },
+      { id: 8, name: "초밥맛집", distance: 1.5, rating: 4.8, price: 28000 },
+      { id: 9, name: "분식대장", distance: 0.5, rating: 4.2, price: 8000 },
+      { id: 10, name: "스테이크하우스", distance: 2.0, rating: 4.5, price: 45000 }
+    ];
+
+    let stableData = [...initialRestaurants];
+    let unstableData = [...initialRestaurants];
+    let lastSortKey = null;
+
+    function resetData() {
+      stableData = [...initialRestaurants];
+      unstableData = [...initialRestaurants];
+      lastSortKey = null;
+      render();
+    }
+
+    function shuffleData() {
+      stableData = [...initialRestaurants].sort(() => Math.random() - 0.5);
+      unstableData = [...stableData];
+      lastSortKey = null;
+      render();
+    }
+
+    // 안정 정렬 (Merge Sort 기반)
+    function stableSort(arr, key) {
+      if (arr.length <= 1) return arr;
+      
+      const mid = Math.floor(arr.length / 2);
+      const left = stableSort(arr.slice(0, mid), key);
+      const right = stableSort(arr.slice(mid), key);
+      
+      return merge(left, right, key);
+    }
+
+    function merge(left, right, key) {
+      const result = [];
+      let i = 0, j = 0;
+      
+      while (i < left.length && j < right.length) {
+        if (left[i][key] <= right[j][key]) {
+          result.push(left[i++]);
+        } else {
+          result.push(right[j++]);
+        }
+      }
+      
+      return result.concat(left.slice(i)).concat(right.slice(j));
+    }
+
+    // 불안정 정렬 (의도적으로 더 불안정하게 만듦)
+    function unstableSort(arr, key) {
+      const sorted = [...arr];
+      
+      // 일반적인 정렬
+      sorted.sort((a, b) => {
+        if (a[key] === b[key]) {
+          // 같은 값일 때 무작위로 섞음 (실제보다 과장)
+          return Math.random() - 0.5;
+        }
+        return a[key] - b[key];
+      });
+      
+      // 추가로 같은 값끼리 한번 더 섞음 (극단적으로 표현)
+      const groups = {};
+      sorted.forEach(item => {
+        const val = item[key];
+        if (!groups[val]) groups[val] = [];
+        groups[val].push(item);
+      });
+      
+      Object.keys(groups).forEach(key => {
+        if (groups[key].length > 1) {
+          // 같은 값끼리 역순으로 뒤집기
+          groups[key].reverse();
+        }
+      });
+      
+      const result = [];
+      const values = Object.keys(groups).map(Number).sort((a, b) => a - b);
+      values.forEach(val => {
+        result.push(...groups[val]);
+      });
+      
+      return result;
+    }
+
+    function sortByDistance() {
+      stableData = stableSort([...stableData], 'distance');
+      unstableData = unstableSort([...unstableData], 'distance');
+      lastSortKey = 'distance';
+      render();
+    }
+
+    function sortByRating() {
+      stableData = stableSort([...stableData], 'rating');
+      unstableData = unstableSort([...unstableData], 'rating');
+      lastSortKey = 'rating';
+      render();
+    }
+
+    function sortByPrice() {
+      stableData = stableSort([...stableData], 'price');
+      unstableData = unstableSort([...unstableData], 'price');
+      lastSortKey = 'price';
+      render();
+    }
+
+    function secondSortByDistance() {
+      stableData = stableSort([...stableData], 'distance');
+      unstableData = unstableSort([...unstableData], 'distance');
+      lastSortKey = 'distance';
+      render();
+    }
+
+    function secondSortByRating() {
+      stableData = stableSort([...stableData], 'rating');
+      unstableData = unstableSort([...unstableData], 'rating');
+      lastSortKey = 'rating';
+      render();
+    }
+
+    function secondSortByPrice() {
+      stableData = stableSort([...stableData], 'price');
+      unstableData = unstableSort([...unstableData], 'price');
+      lastSortKey = 'price';
+      render();
+    }
+
+    function findDuplicates(arr, key) {
+      const values = {};
+      arr.forEach((item, idx) => {
+        const val = item[key];
+        if (!values[val]) values[val] = [];
+        values[val].push(idx);
+      });
+      
+      const duplicateIndices = new Set();
+      Object.values(values).forEach(indices => {
+        if (indices.length > 1) {
+          indices.forEach(idx => duplicateIndices.add(idx));
+        }
+      });
+      
+      return duplicateIndices;
+    }
+
+    function render() {
+      const stableDuplicates = lastSortKey ? findDuplicates(stableData, lastSortKey) : new Set();
+      const unstableDuplicates = lastSortKey ? findDuplicates(unstableData, lastSortKey) : new Set();
+      
+      document.getElementById('stable-result').innerHTML = stableData.map((restaurant, idx) => `
+        <div class="restaurant-card ${stableDuplicates.has(idx) ? 'highlight' : ''}">
+          <div class="restaurant-name">
+            <span class="restaurant-id">#${restaurant.id}</span>
+            ${restaurant.name}
+          </div>
+          <div class="restaurant-stats">
+            <div class="stat">
+              <span class="stat-icon">📍</span>
+              <span>${restaurant.distance}km</span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon">⭐</span>
+              <span>${restaurant.rating}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon">💰</span>
+              <span>${restaurant.price.toLocaleString()}원</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      
+      document.getElementById('unstable-result').innerHTML = unstableData.map((restaurant, idx) => `
+        <div class="restaurant-card ${unstableDuplicates.has(idx) ? 'highlight' : ''}">
+          <div class="restaurant-name">
+            <span class="restaurant-id">#${restaurant.id}</span>
+            ${restaurant.name}
+          </div>
+          <div class="restaurant-stats">
+            <div class="stat">
+              <span class="stat-icon">📍</span>
+              <span>${restaurant.distance}km</span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon">⭐</span>
+              <span>${restaurant.rating}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-icon">💰</span>
+              <span>${restaurant.price.toLocaleString()}원</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 초기 렌더링
+    render();
+  </script>
+</body>
+</html>
